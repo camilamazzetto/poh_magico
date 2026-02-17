@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partículas Mágicas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            overflow: hidden; /* Remove barras de rolagem */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .instruction {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.3);
+            pointer-events: none; /* Deixa o mouse passar direto pelo texto */
+            z-index: 2;
+            text-align: center;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="instruction">
+        <h1>Mova o mouse</h1>
+        <p>(Clique para explodir)</p>
+    </div>
+
+    <canvas id="canvas1"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas1');
+        const ctx = canvas.getContext('2d');
+        
+        // Define o tamanho do canvas para a tela inteira
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray = [];
+        let hue = 0; // Variável para controlar a cor (ciclo de cores HSL)
+
+        // Objeto para rastrear o mouse
+        const mouse = {
+            x: undefined,
+            y: undefined,
+        }
+
+        // Atualiza a posição do mouse
+        window.addEventListener('mousemove', function(event){
+            mouse.x = event.x;
+            mouse.y = event.y;
+            
+            // Cria várias partículas por movimento para um efeito denso
+            for (let i = 0; i < 5; i++){
+                particlesArray.push(new Particle());
+            }
+        });
+
+        // Evento de clique para explosão
+        window.addEventListener('click', function(event){
+            mouse.x = event.x;
+            mouse.y = event.y;
+            // Explosão maior
+            for (let i = 0; i < 50; i++){
+                particlesArray.push(new Particle());
+            }
+        });
+
+        // Redimensiona o canvas se a janela mudar de tamanho
+        window.addEventListener('resize', function(){
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        // Classe da Partícula
+        class Particle {
+            constructor(){
+                this.x = mouse.x;
+                this.y = mouse.y;
+                // Tamanho aleatório
+                this.size = Math.random() * 15 + 1;
+                // Velocidade e direção aleatórias (espalhamento)
+                this.speedX = Math.random() * 3 - 1.5;
+                this.speedY = Math.random() * 3 - 1.5;
+                // Cor baseada na variável global 'hue'
+                this.color = 'hsl(' + hue + ', 100%, 50%)';
+            }
+            
+            update(){
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Diminui o tamanho da partícula (efeito de desaparecer)
+                if (this.size > 0.2) this.size -= 0.1;
+            }
+            
+            draw(){
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Adiciona um brilho branco no centro para efeito "mágico"
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.beginPath();
+                ctx.arc(this.x - (this.size*0.2), this.y - (this.size*0.2), this.size * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Função de Animação Principal
+        function handleParticles(){
+            for (let i = 0; i < particlesArray.length; i++){
+                particlesArray[i].update();
+                particlesArray[i].draw();
+
+                // Remove partículas muito pequenas para economizar memória
+                if (particlesArray[i].size <= 0.3){
+                    particlesArray.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        function animate(){
+            // O truque do rastro: Em vez de limpar tudo (clearRect),
+            // desenhamos um retângulo preto semi-transparente sobre o frame anterior.
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            handleParticles();
+            
+            // Muda a cor globalmente para criar o arco-íris ao longo do tempo
+            hue += 2; 
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
